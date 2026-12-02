@@ -24,13 +24,13 @@ import type { Difficulty, FixKind, HoldEntry, HoldPhase, HoldResult, HoldScenari
 import { HoldDebrief } from './hold-debrief';
 import { HoldMap } from './hold-map';
 import { HoldsApi } from './holds-api';
-import { AirspeedIndicator } from './instruments/airspeed';
-import { Altimeter } from './instruments/altimeter';
-import { AttitudeIndicator } from './instruments/attitude';
-import { Hsi } from './instruments/hsi';
-import { Knob } from './instruments/knob';
-import { TurnCoordinator } from './instruments/turn-coordinator';
-import { VerticalSpeedIndicator } from './instruments/vertical-speed';
+import { AirspeedIndicator } from '../instruments/airspeed';
+import { Altimeter } from '../instruments/altimeter';
+import { AttitudeIndicator } from '../instruments/attitude';
+import { Hsi } from '../instruments/hsi';
+import { Knob } from '../instruments/knob';
+import { TurnCoordinator } from '../instruments/turn-coordinator';
+import { VerticalSpeedIndicator } from '../instruments/vertical-speed';
 
 const CRUISE_KT = 110;
 const STEP = 0.05;

@@ -1,0 +1,308 @@
+<div class="container-fluid trainer">
+  <header class="trainer-bar">
+    <div>
+      <h1 class="trainer-title">Approach practice</h1>
+      <p class="trainer-sub mb-0">
+        Published US approaches from FAA data. A trainer, not a source for navigation.
+        @if (cycleText()) {
+          <span class="d-block">{{ cycleText() }}.</span>
+        }
+      </p>
+    </div>
+    <div class="trainer-options">
+      <label class="form-label mb-0" for="type">Approach</label>
+      <select id="type" class="form-select form-select-sm" [ngModel]="type()" (ngModelChange)="type.set($event)" [disabled]="procedureKey() !== 'any'">
+        <option value="any">Any</option>
+        <option value="ILS">ILS</option>
+        <option value="LOC">LOC</option>
+        <option value="VOR">VOR</option>
+        <option value="NDB">NDB</option>
+        <option value="RNAV">RNAV (GPS)</option>
+      </select>
+
+      <label class="form-label mb-0" for="airport">Airport</label>
+      <input
+        id="airport"
+        class="form-control form-control-sm airport-input"
+        type="text"
+        list="airport-matches"
+        placeholder="Any, or KBLI"
+        autocomplete="off"
+        spellcheck="false"
+        maxlength="30"
+        [ngModel]="airportText()"
+        (ngModelChange)="onAirportText($event)"
+      />
+      <datalist id="airport-matches">
+        @for (m of airportMatches(); track m.ident) {
+          <option [value]="m.ident">{{ m.name }}: {{ m.types.join(', ') }}</option>
+        }
+      </datalist>
+      @if (procedures().length) {
+        <label class="form-label mb-0 visually-hidden" for="procedure">Procedure</label>
+        <select id="procedure" class="form-select form-select-sm" [ngModel]="procedureKey()" (ngModelChange)="procedureKey.set($event)">
+          <option value="any">Any approach here</option>
+          @for (p of procedures(); track p.key) {
+            <option [value]="p.key">{{ p.title }}</option>
+          }
+        </select>
+      }
+
+      <label class="form-label mb-0" for="start">Start</label>
+      <select id="start" class="form-select form-select-sm" [ngModel]="startMode()" (ngModelChange)="startMode.set($event)">
+        <option value="any">Either</option>
+        <option value="vectors">Vectors to final</option>
+        <option value="transition">Full procedure</option>
+      </select>
+
+      <label class="form-label mb-0" for="difficulty">Wind</label>
+      <select id="difficulty" class="form-select form-select-sm" [ngModel]="difficulty()" (ngModelChange)="difficulty.set($event)">
+        <option value="any">Any</option>
+        <option value="easy">Light</option>
+        <option value="medium">Moderate</option>
+        <option value="hard">Strong, turbulence</option>
+      </select>
+
+      <button type="button" class="btn btn-sm btn-amber" (click)="loadScenario()" [disabled]="stage() === 'loading'">New approach</button>
+      <div class="form-check form-switch mb-0">
+        <input id="aids" class="form-check-input" type="checkbox" role="switch" [ngModel]="aids()" (ngModelChange)="aids.set($event)" />
+        <label class="form-check-label" for="aids">Live map and coach</label>
+      </div>
+      <a class="btn btn-sm btn-panel" routerLink="/ifr-procedures/approaches/history">Past flights</a>
+    </div>
+  </header>
+
+  @if (stage() === 'loading') {
+    <p class="trainer-status" role="status">Getting an approach…</p>
+  }
+
+  @if (stage() === 'waiting') {
+    <p class="trainer-status" role="status">
+      The server is downloading this cycle's procedures from the FAA. This takes about a minute the first time; the
+      approach will load by itself.
+    </p>
+  }
+
+  @if (stage() === 'failed') {
+    <div class="trainer-status" role="alert">
+      <p>{{ failure() }}</p>
+      <button type="button" class="btn btn-amber" (click)="loadScenario()">Try again</button>
+    </div>
+  }
+
+  @if (scenario(); as s) {
+    @if (stage() === 'briefing' || stage() === 'flying') {
+      <div class="row g-3">
+        <!-- Instrument panel -->
+        <div class="col-xxl-7 col-xl-8">
+          <section class="panel" aria-label="Instrument panel">
+            <app-windscreen [scenario]="s" [aircraft]="ac()!" [inSight]="inSight()" />
+
+            <div class="panel-main">
+              <div class="six-pack">
+                <app-airspeed [ias]="ac()!.iasKt" [bug]="s.approachSpeedKt" />
+                <app-attitude [pitch]="ac()!.pitch" [bank]="ac()!.bank" />
+                <app-altimeter [altitude]="shownAltitude()" [baro]="baro()" />
+                <app-turn-coordinator [turnRate]="ac()!.turnRate" />
+                <app-hsi
+                  [heading]="ac()!.heading"
+                  [course]="course()"
+                  [headingBug]="headingBug()"
+                  [deviation]="nav()!.cdi"
+                  [flag]="nav()!.flag"
+                  [bearing]="nav()!.bearingPointer"
+                  [glidepath]="nav()!.glidepath"
+                />
+                <app-vertical-speed [fpm]="ac()!.vsFpm" />
+              </div>
+
+              <div class="stack">
+                @if (s.procedure.navaid; as navaid) {
+                  <div class="stack-unit">
+                    <span class="placard">{{ navaid.kind === 'NDB' ? 'ADF' : 'NAV 1' }}</span>
+                    <span class="readout readout-lg">{{ navaid.frequency }}</span>
+                    <span class="readout readout-dim">{{ navaid.ident }}</span>
+                  </div>
+                } @else {
+                  <div class="stack-unit">
+                    <span class="placard">HSI source</span>
+                    <span class="readout readout-lg">GPS</span>
+                    <span class="readout readout-dim">{{ phase() === 'initial' ? 'TERM 1.0' : s.procedure.glidepathDeg === null ? 'LNAV 0.3' : 'LPV 0.3' }}<small>NM</small></span>
+                  </div>
+                }
+                @if (dme(); as d) {
+                  <div class="stack-unit">
+                    <span class="placard">DME</span>
+                    <span class="readout readout-lg">{{ d.nm }}<small>NM</small></span>
+                    <span class="readout">{{ d.kt }}<small>KT</small> {{ d.min }}<small>MIN</small></span>
+                  </div>
+                }
+                <div class="stack-unit">
+                  <span class="placard">GPS to {{ nav()!.activeFix.ident }}</span>
+                  <span class="readout">BRG {{ nav()!.bearingToFix.toFixed(0).padStart(3, '0') }}°</span>
+                  <span class="readout">DIS {{ nav()!.distanceToFixNm.toFixed(1) }}<small>NM</small></span>
+                  <span class="readout readout-dim">MAP {{ nav()!.distanceToGoNm.toFixed(1) }}<small>NM</small></span>
+                </div>
+                <div class="stack-unit">
+                  <span class="placard">Clock UTC</span>
+                  <span class="readout">{{ clock() }}</span>
+                  <span class="placard mt-2">Timer</span>
+                  <span class="readout readout-lg" [class.readout-live]="stopwatchRunning()">{{ stopwatchText() }}</span>
+                  <div class="stack-buttons">
+                    <button type="button" class="knob-btn knob-btn-wide" (click)="toggleStopwatch()">{{ stopwatchRunning() ? 'Stop' : 'Start' }}</button>
+                    <button type="button" class="knob-btn knob-btn-wide" (click)="resetStopwatch()">Reset</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="panel-controls">
+              @if (isGps()) {
+                <div class="knob">
+                  <span class="knob-label">Course</span>
+                  <div class="knob-row"><output class="readout knob-value" aria-label="Course, set by the GPS">{{ course().toFixed(0).padStart(3, '0') }}°</output></div>
+                </div>
+              } @else {
+                <app-knob label="Course" [value]="course().toFixed(0).padStart(3, '0') + '°'" (turn)="turnCourse($event)" />
+              }
+              <app-knob label="Heading bug" [value]="headingBug().toFixed(0).padStart(3, '0') + '°'" (turn)="turnBug($event)" />
+              <app-knob label="Altimeter" [value]="baro().toFixed(2)" [fine]="0.01" [coarse]="0.1" (turn)="turnBaro($event)" />
+              <app-knob label="Altitude select" [value]="altitudeSelect() + ' ft'" [fine]="100" [coarse]="1000" (turn)="turnAltitude($event)" />
+              <app-knob label="Vertical speed" [value]="verticalSpeed() + ' fpm'" [fine]="50" [coarse]="100" (turn)="turnVerticalSpeed($event)" />
+              <app-knob [label]="'Minimums, ' + s.minimums.kind" [value]="minimums() + ' ft'" [fine]="10" [coarse]="100" (turn)="turnMinimums($event)" />
+
+              <div class="knob throttle">
+                <label class="knob-label" for="throttle">Throttle, about {{ throttleSpeed() }} kt level</label>
+                <input id="throttle" type="range" class="form-range" min="0" max="1" step="0.01" [ngModel]="throttle()" (ngModelChange)="setThrottle(+$event)" />
+              </div>
+
+              <div class="knob">
+                <span class="knob-label">Autopilot</span>
+                <div class="knob-row">
+                  <button type="button" class="annunciator" [class.on]="headingMode()" [attr.aria-pressed]="headingMode()" (click)="toggleHeadingMode()">HDG</button>
+                  <button type="button" class="annunciator" [class.on]="altitudeHold()" [attr.aria-pressed]="altitudeHold()" (click)="altitudeHold.set(!altitudeHold())">ALT</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="panel-foot">
+              @if (stage() === 'briefing') {
+                <button type="button" class="btn btn-amber" (click)="startFlying()">Start flying</button>
+                <span class="panel-hint">Paused at the start position. Brief the approach and set up first if you like.</span>
+              } @else {
+                <button type="button" class="btn btn-amber" (click)="goMissed()">Go missed</button>
+                <button type="button" class="btn btn-panel" (click)="togglePause()">{{ running() ? 'Pause' : 'Resume' }}</button>
+                <div class="btn-group btn-group-sm" role="group" aria-label="Time speed">
+                  @for (speed of [1, 2, 4]; track speed) {
+                    <button type="button" class="btn btn-panel" [class.active]="timeScale() === speed" [attr.aria-pressed]="timeScale() === speed" (click)="timeScale.set(speed)">
+                      {{ speed }}×
+                    </button>
+                  }
+                </div>
+                <button type="button" class="btn btn-panel" (click)="endFlight()">End flight and debrief</button>
+              }
+              <details class="keys">
+                <summary>Keyboard</summary>
+                <dl>
+                  <dt>← →</dt>
+                  <dd>Turn the heading bug, or roll when HDG is off</dd>
+                  <dt>↑ ↓</dt>
+                  <dd>Nose down or up when ALT is off</dd>
+                  <dt>[ ]</dt>
+                  <dd>Altitude select, with Shift for 1,000 ft</dd>
+                  <dt>, .</dt>
+                  <dd>Vertical speed</dd>
+                  <dt>Q E</dt>
+                  <dd>Course, with Shift for 10°</dd>
+                  <dt>B N</dt>
+                  <dd>Altimeter setting</dd>
+                  <dt>− =</dt>
+                  <dd>Throttle</dd>
+                  <dt>G</dt>
+                  <dd>Go missed</dd>
+                  <dt>T R</dt>
+                  <dd>Start or stop the timer, reset it</dd>
+                  <dt>H A P</dt>
+                  <dd>HDG mode, ALT mode, pause</dd>
+                </dl>
+              </details>
+            </div>
+          </section>
+        </div>
+
+        <!-- Kneeboard -->
+        <div class="col-xxl-5 col-xl-4">
+          <section class="kneeboard" aria-label="Kneeboard">
+            <div class="clearance">
+              <div class="d-flex justify-content-between align-items-baseline gap-2">
+                <h2 class="kneeboard-heading">{{ s.procedure.airport.ident }} {{ s.procedure.title }}</h2>
+                <button type="button" class="btn btn-sm btn-paper" (click)="readClearance()">Read aloud</button>
+              </div>
+              <p class="small text-secondary mb-2">
+                {{ s.procedure.airport.name }}{{ s.transition ? ', ' + s.transition + ' transition' : ', vectors to final' }}
+              </p>
+              <p class="clearance-text">{{ s.clearance }}</p>
+              <p class="weather-report mb-0"><span class="visually-hidden">Weather: </span>{{ s.weather.report }}</p>
+              <p class="small text-secondary mb-0">Turbulence: {{ s.weather.turbulence }}. Fly the approach at {{ s.approachSpeedKt }} kt.</p>
+            </div>
+
+            <dl class="brief">
+              @for (row of briefing(); track row.label) {
+                <dt>{{ row.label }}</dt>
+                <dd>{{ row.value }}</dd>
+              }
+              <dt>Minimums</dt>
+              <dd>
+                {{ s.minimums.kind }} {{ s.minimums.altitudeFt }} ft ({{ s.minimums.heightFt }} ft above the threshold). This is a typical
+                value: FAA data has no minimums, so set the charted one with the Minimums knob.
+                @if (s.procedure.chartUrl; as url) {
+                  <a [href]="url" target="_blank" rel="noopener">Open the FAA chart, {{ s.procedure.chartName }} (PDF)</a>
+                }
+              </dd>
+            </dl>
+
+            @if (aids()) {
+              <div class="coach" role="status">
+                <p class="coach-phase mb-1">{{ phaseName() }}</p>
+                <p class="mb-0">{{ coach() }}</p>
+              </div>
+              <app-approach-map [scenario]="s" [track]="track()" [aircraftState]="mapAircraft()" [minimumsFt]="minimums()" />
+            } @else {
+              <p class="coach mb-0">The map and coach are hidden. They come back in the debrief.</p>
+            }
+          </section>
+        </div>
+      </div>
+    }
+
+    @if (stage() === 'debrief' && result(); as r) {
+      <section class="kneeboard debrief" aria-label="Debrief">
+        <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-3">
+          <div>
+            <h2 class="kneeboard-heading">Debrief: {{ s.procedure.airport.ident }} {{ s.procedure.title }}</h2>
+            <p class="clearance-text mb-0">{{ s.clearance }}</p>
+          </div>
+          <div class="d-flex gap-2">
+            <button type="button" class="btn btn-paper" (click)="begin(s)">Fly this approach again</button>
+            <button type="button" class="btn btn-ink" (click)="loadScenario()">New approach</button>
+          </div>
+        </div>
+        <app-approach-debrief [scenario]="s" [data]="r" />
+        <p class="small mt-3 mb-0" role="status">
+          @switch (saveState()) {
+            @case ('saving') {
+              Saving this flight…
+            }
+            @case ('saved') {
+              Flight saved. <a routerLink="/ifr-procedures/approaches/history">See past flights</a>
+            }
+            @case ('failed') {
+              This flight was not saved because the API did not answer.
+              <button type="button" class="btn btn-sm btn-paper ms-1" (click)="retrySave()">Save again</button>
+            }
+          }
+        </p>
+      </section>
+    }
+  }
+</div>

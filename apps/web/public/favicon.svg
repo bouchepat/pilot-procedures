@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- An instrument face showing a holding pattern: racetrack, fix and inbound arrow. -->
+  <circle cx="32" cy="32" r="31" fill="#3b4047"/>
+  <circle cx="32" cy="32" r="26.5" fill="#0c0d0e"/>
+  <g transform="rotate(-35 32 32)" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="13" y="21.5" width="38" height="21" rx="10.5" stroke="#ffb300" stroke-width="5"/>
+    <circle cx="40.5" cy="42.5" r="5" fill="#f1f0ea" stroke="#0c0d0e" stroke-width="2"/>
+  </g>
+</svg>

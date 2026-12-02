@@ -1,6 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
-import type { NavFlag } from '../core/flight-model';
 import { label, range, tick } from './gauge-geometry';
+
+/** TO and FROM are a VOR's; ON is a valid localizer or GPS course, which has neither. */
+export type NavFlag = 'TO' | 'FROM' | 'ON' | 'OFF';
 
 const CARD_LABELS: Record<number, string> = { 0: 'N', 90: 'E', 180: 'S', 270: 'W' };
 /** Pixels between deviation dots. Five dots is full scale (10 degrees). */
@@ -10,6 +12,7 @@ const DOT_SPACING = 9;
  * Horizontal situation indicator: rotating compass card, course pointer
  * with deviation bar and TO/FROM arrow, heading bug, and a single bearing
  * pointer that works as an RMI needle (to the VOR) or ADF needle (to the NDB).
+ * A glidepath scale appears on the right when the approach has one.
  */
 @Component({
   selector: 'app-hsi',
@@ -65,6 +68,21 @@ const DOT_SPACING = 9;
         <rect x="124" y="118" width="30" height="14" rx="2" class="hsi-flag" />
         <text x="139" y="125.5" class="hsi-flag-text">NAV</text>
       }
+
+      <!-- Glidepath: the pointer shows where the path is, so fly toward it. -->
+      @if (glidepath() !== undefined) {
+        <rect x="174" y="58" width="19" height="84" rx="3" class="hsi-gs-slot" />
+        @for (y of gsDots; track y) {
+          <circle cx="183.5" [attr.cy]="y" r="1.8" class="hsi-dot" />
+        }
+        <line x1="177" x2="190" y1="100" y2="100" class="hsi-gs-centre" />
+        @if (glidepath() === null) {
+          <rect x="175.5" y="93" width="16" height="14" rx="2" class="hsi-flag" />
+          <text x="183.5" y="100.5" class="hsi-flag-text">GS</text>
+        } @else {
+          <path d="M 176 0 L 191 -6 V 6 Z" class="hsi-gs-pointer" [attr.transform]="'translate(0 ' + gsY() + ')'" />
+        }
+      }
     </svg>
   `,
 })
@@ -79,14 +97,30 @@ export class Hsi {
   /** Magnetic bearing to the station for the bearing pointer, or null to hide it. */
   readonly bearing = input<number | null>(null);
 
+  /**
+   * Glidepath deviation, -1 to 1; positive means the path is above the
+   * aircraft. Null shows the flag, and leaving it out hides the scale.
+   */
+  readonly glidepath = input<number | null | undefined>(undefined);
+
+  protected readonly gsDots = [-2, -1, 1, 2].map((n) => 100 + n * 17);
+  protected readonly gsY = computed(() => 100 - (this.glidepath() ?? 0) * 34);
   protected readonly card = computed(() => `rotate(${(-this.heading()).toFixed(2)} 100 100)`);
   protected readonly barX = computed(() => 100 + this.deviation() * DOT_SPACING * 5);
   protected readonly flagText = computed(() => {
     const flag = this.flag();
     if (flag === 'OFF') return 'navigation flag showing';
+    if (flag === 'ON') return `course ${Math.abs(this.deviation() * 5).toFixed(1)} dots ${this.deviation() >= 0 ? 'right' : 'left'}${this.gsText()}`;
     const dots = Math.abs(this.deviation() * 5).toFixed(1);
     return `${flag}, course ${dots} dots ${this.deviation() >= 0 ? 'right' : 'left'}`;
   });
+
+  private gsText(): string {
+    const g = this.glidepath();
+    if (g === undefined) return '';
+    if (g === null) return ', glidepath flag showing';
+    return `, glidepath ${Math.abs(g * 2).toFixed(1)} dots ${g >= 0 ? 'above' : 'below'}`;
+  }
 
   protected readonly ticks = range(0, 355, 5).map((a) => tick(a, 88, a % 10 === 0 ? 10 : 6, a % 30 === 0));
   protected readonly labels = range(0, 330, 30).map((a) => ({

@@ -1,5 +1,8 @@
 import { DEG, FT_PER_NM, angleDiff, bearingTo, clamp, distance, norm360, standardRateBank } from './hold-math';
+import type { NavFlag } from '../../instruments/hsi';
 import type { HoldScenario, Turbulence, Vec } from './models';
+
+export type { NavFlag };
 
 /**
  * A deliberately simple light-single flight model: enough for the
@@ -38,6 +41,8 @@ export interface Controls {
   altitudeTarget: number;
   /** Altimeter setting dialled in by the pilot, inHg. */
   baro: number;
+  /** Fastest climb or descent altitude hold will use to reach its target. 700 fpm if left out. */
+  maxVsFpm?: number;
 }
 
 export interface Environment {
@@ -74,25 +79,35 @@ export function indicatedAltitude(altFt: number, baro: number, altimeterInHg: nu
   return altFt + (baro - altimeterInHg) * 1000;
 }
 
-export function initialState(s: HoldScenario, fix: Vec, cruiseKt: number): AircraftState {
-  const b = s.start.bearingFromFix * DEG;
-  const tasKt = trueAirspeed(cruiseKt, s.altitudeFt);
+/** An aircraft in level, unaccelerated flight at the given place. */
+export function levelState(at: { x: number; y: number; altFt: number; heading: number }, iasKt: number): AircraftState {
+  const tasKt = trueAirspeed(iasKt, at.altFt);
   return {
-    x: fix.x + s.start.distanceNm * Math.sin(b),
-    y: fix.y + s.start.distanceNm * Math.cos(b),
-    altFt: s.altitudeFt,
-    heading: s.start.heading,
+    ...at,
     bank: 0,
-    pitch: levelPitch(cruiseKt),
-    iasKt: cruiseKt,
+    pitch: levelPitch(iasKt),
+    iasKt,
     tasKt,
     vsFpm: 0,
     turnRate: 0,
     gsKt: tasKt,
-    track: s.start.heading,
+    track: at.heading,
     gustRoll: 0,
     gustPitch: 0,
   };
+}
+
+export function initialState(s: HoldScenario, fix: Vec, cruiseKt: number): AircraftState {
+  const b = s.start.bearingFromFix * DEG;
+  return levelState(
+    {
+      x: fix.x + s.start.distanceNm * Math.sin(b),
+      y: fix.y + s.start.distanceNm * Math.cos(b),
+      altFt: s.altitudeFt,
+      heading: s.start.heading,
+    },
+    cruiseKt,
+  );
 }
 
 /** Advances the aircraft by dt seconds. Returns a new state. */
@@ -125,7 +140,8 @@ export function stepAircraft(
   // Pitch.
   const shown = indicatedAltitude(ac.altFt, controls.baro, env.altimeterInHg);
   if (controls.altitudeHold) {
-    const targetVs = clamp((controls.altitudeTarget - shown) * 6, -700, 700);
+    const limit = controls.maxVsFpm ?? 700;
+    const targetVs = clamp((controls.altitudeTarget - shown) * 6, -limit, limit);
     const gamma = Math.asin(clamp(targetVs / (ac.tasKt * 101.27), -0.3, 0.3)) / DEG;
     const target = levelPitch(ac.iasKt) + gamma;
     ac.pitch += clamp(target - ac.pitch, -3 * dt, 3 * dt) + ac.gustPitch * dt * 0.5;
@@ -157,8 +173,6 @@ export function stepAircraft(
 
   return ac;
 }
-
-export type NavFlag = 'TO' | 'FROM' | 'OFF';
 
 export interface NavData {
   /** Magnetic bearing from the aircraft to the navaid. */

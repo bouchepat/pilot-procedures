@@ -23,9 +23,17 @@ import { RouterLink } from '@angular/router';
               Fly a random holding clearance on the instruments: pick the entry, time the legs and correct for wind
               over a VOR, a VOR/DME fix or an NDB.
             </span>
+            <a class="home-more" routerLink="/ifr-procedures/holds/history">Past holding flights</a>
+          </li>
+          <li>
+            <a routerLink="/ifr-procedures/approaches">Approaches</a>
+            <span>
+              Fly published US approaches from current FAA data: ILS, LOC, VOR, NDB and RNAV (GPS), from vectors or the
+              full procedure, down to minimums in weather that may or may not let you land.
+            </span>
+            <a class="home-more" routerLink="/ifr-procedures/approaches/history">Past approaches</a>
           </li>
         </ul>
-        <p class="mb-0"><a routerLink="/ifr-procedures/holds/history">Past holding flights</a></p>
       </section>
     </div>
   `,

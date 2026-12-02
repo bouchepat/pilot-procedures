@@ -8,8 +8,8 @@ import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
   template: `
     <nav class="app-nav" aria-label="Main">
       <a class="app-brand" routerLink="/">Pilot</a>
-      <a routerLink="/ifr-procedures/holds" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">Holding</a>
-      <a routerLink="/ifr-procedures/holds/history" routerLinkActive="active">Past flights</a>
+      <a routerLink="/ifr-procedures/holds" routerLinkActive="active">Holding</a>
+      <a routerLink="/ifr-procedures/approaches" routerLinkActive="active">Approaches</a>
     </nav>
     <main>
       <router-outlet />

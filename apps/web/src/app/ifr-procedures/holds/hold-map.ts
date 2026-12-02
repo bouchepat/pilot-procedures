@@ -18,6 +18,10 @@ import type { HoldScenario, Vec } from './core/models';
 const SIZE = 600;
 const HALF = SIZE / 2;
 const RANGES = [3, 4, 6, 8, 10, 14, 20];
+/** Closest the chart zooms by itself; a hold flown in wind still fits. */
+const MIN_AUTO_RANGE = 4;
+/** Pixels between a leg and its course label. */
+const LABEL_OFFSET = 24;
 
 interface Px {
   x: number;
@@ -43,7 +47,7 @@ interface Px {
 
         <!-- Holding course line -->
         <line [attr.x1]="courseLine().a.x" [attr.y1]="courseLine().a.y" [attr.x2]="courseLine().b.x" [attr.y2]="courseLine().b.y" class="map-course" />
-        <text [attr.x]="courseLine().label.x" [attr.y]="courseLine().label.y" class="map-label map-label-ink">{{ courseName() }}</text>
+        <text [attr.x]="courseLine().label.x" [attr.y]="courseLine().label.y" class="map-label map-label-ink map-label-centre">{{ courseName() }}</text>
 
         @if (showSectors()) {
           @for (line of sectors().lines; track $index) {
@@ -72,8 +76,8 @@ interface Px {
             <path d="M -11 0 L -5.5 -9.5 L 5.5 -9.5 L 11 0 L 5.5 9.5 L -5.5 9.5 Z" class="map-vor" />
             <circle r="2.2" class="map-navaid-dot" />
           }
-          <text x="16" y="-12" class="map-label map-label-ink map-label-strong">{{ scenario().fix.navaid.ident }}</text>
-          <text x="16" y="2" class="map-label map-label-ink">{{ scenario().fix.navaid.frequency }}</text>
+          <text [attr.x]="navaidLabel().x" [attr.y]="navaidLabel().y - 8" [attr.text-anchor]="navaidLabel().anchor" class="map-label map-label-ink map-label-strong">{{ scenario().fix.navaid.ident }}</text>
+          <text [attr.x]="navaidLabel().x" [attr.y]="navaidLabel().y + 9" [attr.text-anchor]="navaidLabel().anchor" class="map-label map-label-ink">{{ scenario().fix.navaid.frequency }}</text>
         </g>
 
         @if (scenario().fix.kind === 'VOR_DME') {
@@ -143,11 +147,27 @@ export class HoldMap {
   private readonly fixNm = computed(() => fixPosition(this.scenario()));
   private readonly tas = computed(() => trueAirspeed(this.scenario().holdSpeedKt, this.scenario().altitudeFt));
 
-  /** Index into RANGES: wide enough to show the start position unless the user zoomed. */
+  /**
+   * Index into RANGES. Unless the user zoomed, the chart closes in as the
+   * aircraft nears the fix; a replay frames the entry and hold.
+   */
   protected readonly rangeIndex = computed(() => {
     const override = this.rangeOverride();
     if (override !== null) return override;
-    const needed = this.scenario().start.distanceNm + 1;
+    const fix = this.fixNm();
+    const ac = this.aircraftState();
+    let reach: number;
+    if (ac) {
+      reach = Math.hypot(ac.x - fix.x, ac.y - fix.y);
+    } else {
+      const flown = this.track();
+      const inHold = flown.filter((p) => p[3] > 0);
+      const points = inHold.length ? inHold : flown;
+      reach = points.length
+        ? Math.max(...points.map((p) => Math.hypot(p[0] - fix.x, p[1] - fix.y)))
+        : this.scenario().start.distanceNm;
+    }
+    const needed = Math.max(reach + 0.8, MIN_AUTO_RANGE);
     const index = RANGES.findIndex((r) => r >= needed);
     return index < 0 ? this.lastRange : index;
   });
@@ -180,10 +200,14 @@ export class HoldMap {
     const fix = this.fixNm();
     // Runs from a little past the fix to well beyond the outbound end.
     const far = add(fix, vecFromBearing(out, leg * 2 + 1.5));
+    // The name sits beside the line beyond the racetrack, on the non-holding
+    // side, where it stays clear of the pattern and the wind dial.
+    const beside = this.project(add(fix, vecFromBearing(out, leg * 1.5 + 1.2)));
+    const away = (s.inboundCourse - 90 * sideSign(s.turns)) * DEG;
     return {
       a: this.project(add(fix, vecFromBearing(s.inboundCourse, 1))),
       b: this.project(far),
-      label: this.project(add(far, vecFromBearing(out, 0.3))),
+      label: { x: round(beside.x + Math.sin(away) * 30), y: round(beside.y - Math.cos(away) * 16) },
     };
   });
 
@@ -213,11 +237,24 @@ export class HoldMap {
     const outboundMid = add(inboundMid, vecFromBearing(across, 2 * r));
     const make = (mid: Vec, course: number, labelSide: number) => {
       const p = this.project(mid);
-      const l = this.project(add(mid, vecFromBearing(across, labelSide * 0.5)));
-      return { ...p, course, lx: l.x, ly: l.y, text: `${bearing3(course)}°` };
+      return {
+        ...p,
+        course,
+        lx: round(p.x + Math.sin(across * DEG) * labelSide * LABEL_OFFSET),
+        ly: round(p.y - Math.cos(across * DEG) * labelSide * LABEL_OFFSET),
+        text: `${bearing3(course)}°`,
+      };
     };
     // Labels sit outside the racetrack on each side.
     return [make(inboundMid, s.inboundCourse, -1), make(outboundMid, out, 1)];
+  });
+
+  /** Where the navaid's name goes: beyond the fix on the non-holding side, clear of the racetrack. */
+  protected readonly navaidLabel = computed(() => {
+    const s = this.scenario();
+    const bearing = s.inboundCourse - 50 * sideSign(s.turns);
+    const x = round(Math.sin(bearing * DEG) * 30);
+    return { x, y: round(-Math.cos(bearing * DEG) * 30), anchor: x < -8 ? 'end' : x > 8 ? 'start' : 'middle' };
   });
 
   protected readonly sectors = computed(() => {

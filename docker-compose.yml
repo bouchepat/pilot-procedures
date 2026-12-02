@@ -31,6 +31,8 @@ services:
       DB_USER: ${DB_USER:-pilot}
       DB_PASSWORD: ${DB_PASSWORD:-pilot}
       DB_SYNCHRONIZE: ${DB_SYNCHRONIZE:-true}
+      # Downloads the current FAA approach procedures at start-up and every 28 days after.
+      NAV_DATA_AUTO_IMPORT: ${NAV_DATA_AUTO_IMPORT:-true}
     depends_on:
       db:
         condition: service_healthy
