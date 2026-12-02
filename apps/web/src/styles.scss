@@ -1,0 +1,972 @@
+// Two materials, taken from the cockpit: a dark anodised instrument panel,
+// and a paper kneeboard for the clearance, chart and debrief.
+
+// ---- Tokens ------------------------------------------------------------------
+$cockpit: #24282c; // behind everything
+$panel: #3b4047; // instrument panel
+$panel-deep: #2b2f34; // recessed areas of the panel
+$panel-edge: #17191c;
+$face: #0c0d0e; // instrument faces
+$marking: #f1f0ea; // dial markings and light text
+$amber: #ffb300; // primary cockpit action, heading bug
+$readout: #ff9d2e; // gas-discharge style digits
+$lit: #5ee08a; // engaged autopilot modes
+$paper: #eef1ed;
+$ink: #16324f; // chart blue
+$pencil: #55606b;
+$magenta: #b3126e; // hold track
+$entry: #cf5f0a; // entry track
+
+$font-ui: 'B612', system-ui, -apple-system, 'Segoe UI', sans-serif;
+$font-readout: 'B612 Mono', ui-monospace, Consolas, monospace;
+
+// ---- Bootstrap ---------------------------------------------------------------
+$font-family-sans-serif: $font-ui;
+$font-family-monospace: $font-readout;
+$body-bg: $cockpit;
+$body-color: $marking;
+$primary: $ink;
+$link-color: $ink;
+$border-radius: 0.2rem;
+$border-radius-sm: 0.15rem;
+$headings-font-weight: 700;
+$enable-shadows: false;
+
+@import 'bootstrap/scss/bootstrap';
+
+// ---- Page shell --------------------------------------------------------------
+:focus-visible {
+  outline: 2px solid $amber;
+  outline-offset: 2px;
+}
+
+.app-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 1.5rem;
+  padding: 0.6rem 1.25rem;
+  background: $panel-edge;
+  border-bottom: 1px solid #000;
+
+  a {
+    color: rgba($marking, 0.72);
+    text-decoration: none;
+
+    &:hover,
+    &.active {
+      color: $marking;
+    }
+
+    &.active {
+      box-shadow: 0 2px 0 $amber;
+    }
+  }
+
+  .app-brand {
+    color: $marking;
+    font-weight: 700;
+    font-size: 1.15rem;
+    letter-spacing: 0.02em;
+  }
+}
+
+.trainer {
+  max-width: 1720px;
+  padding-block: 1rem 2rem;
+}
+
+.trainer-bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 0.75rem 2rem;
+  margin-bottom: 1rem;
+}
+
+.trainer-title {
+  font-size: 1.6rem;
+  margin: 0;
+}
+
+.trainer-sub {
+  color: rgba($marking, 0.7);
+  max-width: 70ch;
+}
+
+.trainer-options {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+
+  .form-select {
+    width: auto;
+    background-color: $panel-deep;
+    border-color: #555c65;
+    color: $marking;
+    // Bootstrap's caret is dark; swap it for a light one on the dark panel.
+    --bs-form-select-bg-img: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23f1f0ea' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e");
+  }
+
+  .form-check-input:checked {
+    background-color: $amber;
+    border-color: $amber;
+  }
+}
+
+.trainer-status {
+  background: $panel-deep;
+  border: 1px solid #555c65;
+  border-radius: $border-radius;
+  padding: 1rem 1.25rem;
+  max-width: 70ch;
+}
+
+// ---- Buttons -----------------------------------------------------------------
+.btn-amber {
+  --bs-btn-bg: #{$amber};
+  --bs-btn-border-color: #{$amber};
+  --bs-btn-color: #1b1300;
+  --bs-btn-hover-bg: #{lighten($amber, 8%)};
+  --bs-btn-hover-border-color: #{lighten($amber, 8%)};
+  --bs-btn-hover-color: #1b1300;
+  --bs-btn-active-bg: #{darken($amber, 6%)};
+  --bs-btn-active-border-color: #{darken($amber, 6%)};
+  --bs-btn-active-color: #1b1300;
+  --bs-btn-disabled-bg: #{$amber};
+  --bs-btn-disabled-border-color: #{$amber};
+  --bs-btn-disabled-color: #1b1300;
+  font-weight: 700;
+}
+
+.btn-panel {
+  --bs-btn-bg: #{$panel-deep};
+  --bs-btn-border-color: #5b626b;
+  --bs-btn-color: #{$marking};
+  --bs-btn-hover-bg: #474d55;
+  --bs-btn-hover-border-color: #7a828c;
+  --bs-btn-hover-color: #{$marking};
+  --bs-btn-active-bg: #{$marking};
+  --bs-btn-active-border-color: #{$marking};
+  --bs-btn-active-color: #{$face};
+}
+
+.btn-paper {
+  --bs-btn-bg: transparent;
+  --bs-btn-border-color: #{$ink};
+  --bs-btn-color: #{$ink};
+  --bs-btn-hover-bg: #{rgba($ink, 0.1)};
+  --bs-btn-hover-border-color: #{$ink};
+  --bs-btn-hover-color: #{$ink};
+  --bs-btn-active-bg: #{$ink};
+  --bs-btn-active-border-color: #{$ink};
+  --bs-btn-active-color: #{$paper};
+  --bs-btn-disabled-border-color: #{$pencil};
+  --bs-btn-disabled-color: #{$pencil};
+}
+
+.btn-ink {
+  --bs-btn-bg: #{$ink};
+  --bs-btn-border-color: #{$ink};
+  --bs-btn-color: #{$paper};
+  --bs-btn-hover-bg: #{lighten($ink, 8%)};
+  --bs-btn-hover-border-color: #{lighten($ink, 8%)};
+  --bs-btn-hover-color: #{$paper};
+  --bs-btn-active-bg: #{darken($ink, 5%)};
+  --bs-btn-active-color: #{$paper};
+}
+
+// ---- Instrument panel --------------------------------------------------------
+.panel {
+  background: $panel;
+  border: 1px solid #5a616a;
+  border-bottom-color: $panel-edge;
+  border-right-color: $panel-edge;
+  border-radius: 0.5rem;
+  padding: 1rem;
+}
+
+.panel-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 13.5rem;
+  gap: 1rem;
+  align-items: start;
+}
+
+.six-pack {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.gauge {
+  display: block;
+  width: 100%;
+  height: auto;
+  font-family: $font-ui;
+  user-select: none;
+
+  text {
+    text-anchor: middle;
+    dominant-baseline: central;
+  }
+}
+
+.g-bezel {
+  fill: #1b1d20;
+  stroke: #565d66;
+  stroke-width: 1.5;
+}
+
+.g-face {
+  fill: $face;
+  stroke: #000;
+  stroke-width: 1;
+}
+
+.g-tick {
+  stroke: $marking;
+  stroke-width: 1.2;
+}
+
+.g-tick-major {
+  stroke-width: 2.4;
+}
+
+.g-tick-heavy {
+  stroke-width: 5;
+}
+
+.g-num {
+  fill: $marking;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.g-num-lg {
+  font-size: 17px;
+}
+
+.g-caption {
+  fill: rgba($marking, 0.8);
+  font-size: 7.5px;
+  letter-spacing: 0.08em;
+}
+
+.g-caption-sm {
+  font-size: 6.5px;
+}
+
+.g-arc {
+  fill: none;
+  stroke-width: 5;
+}
+
+.g-arc-white {
+  stroke: $marking;
+  stroke-width: 3;
+}
+
+.g-arc-green {
+  stroke: #2ea44f;
+}
+
+.g-arc-yellow {
+  stroke: #f2c200;
+}
+
+.g-redline {
+  stroke: #e5352b;
+  stroke-width: 3;
+}
+
+.g-needle {
+  fill: $marking;
+  stroke: #000;
+  stroke-width: 0.6;
+}
+
+.g-needle-thin {
+  stroke-width: 0.4;
+}
+
+.g-hub {
+  fill: #1b1d20;
+  stroke: #5a616a;
+}
+
+.g-bug {
+  fill: $amber;
+}
+
+.g-window {
+  fill: #000;
+  stroke: #6b727b;
+}
+
+.g-window-text {
+  fill: $marking;
+  font-family: $font-readout;
+  font-size: 11px;
+}
+
+// Attitude indicator
+.ai-sky {
+  fill: #2f86d6;
+}
+
+.ai-ground {
+  fill: #7a4b22;
+}
+
+.ai-horizon,
+.ai-ladder,
+.ai-mark {
+  stroke: $marking;
+  stroke-width: 1.5;
+}
+
+.ai-horizon {
+  stroke-width: 2;
+}
+
+.ai-mark-major {
+  stroke-width: 3;
+}
+
+.ai-mark-fill,
+.ai-ladder-num {
+  fill: $marking;
+}
+
+.ai-ladder-num {
+  font-size: 9px;
+}
+
+.ai-rim {
+  fill: none;
+  stroke: #000;
+  stroke-width: 2;
+}
+
+.ai-pointer {
+  fill: $amber;
+  stroke: #000;
+  stroke-width: 0.6;
+}
+
+.ai-wings {
+  fill: none;
+  stroke: $amber;
+  stroke-width: 5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  paint-order: stroke;
+}
+
+.ai-dot {
+  fill: $amber;
+  stroke: #000;
+  stroke-width: 0.6;
+}
+
+// Turn coordinator
+.tc-wings,
+.tc-tail {
+  stroke: $marking;
+  stroke-width: 6;
+  stroke-linecap: round;
+  fill: none;
+}
+
+.tc-tail {
+  stroke-width: 4;
+}
+
+.tc-body {
+  fill: $marking;
+}
+
+.tc-tube {
+  fill: none;
+  stroke: #d8d5c4;
+  stroke-width: 19;
+  stroke-linecap: round;
+}
+
+.tc-ball {
+  fill: #0c0d0e;
+}
+
+.tc-cage {
+  stroke: #0c0d0e;
+  stroke-width: 1.5;
+  fill: none;
+}
+
+// HSI
+.hsi-num {
+  font-size: 14px;
+}
+
+.hsi-bug {
+  fill: $amber;
+  stroke: #000;
+  stroke-width: 0.5;
+}
+
+.hsi-bearing {
+  stroke: #49c9e8;
+  stroke-width: 2.5;
+  fill: none;
+}
+
+.hsi-bearing-head {
+  fill: #49c9e8;
+  stroke: none;
+}
+
+.hsi-course {
+  stroke: #ffe14d;
+  stroke-width: 4;
+  fill: none;
+}
+
+.hsi-course-head,
+.hsi-tofrom {
+  fill: #ffe14d;
+}
+
+.hsi-bar {
+  stroke-linecap: round;
+}
+
+.hsi-dot {
+  fill: none;
+  stroke: $marking;
+  stroke-width: 1;
+}
+
+.hsi-lubber {
+  fill: $marking;
+  stroke: #000;
+  stroke-width: 0.6;
+}
+
+.hsi-aircraft {
+  stroke: #ff8a1f;
+  stroke-width: 3.5;
+  stroke-linecap: round;
+  fill: none;
+}
+
+.hsi-flag {
+  fill: #e5352b;
+}
+
+.hsi-flag-text {
+  fill: #fff;
+  font-size: 9px;
+  font-weight: 700;
+}
+
+// Radio stack
+.stack {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.stack-unit {
+  display: flex;
+  flex-direction: column;
+  background: $face;
+  border: 1px solid #000;
+  border-top-color: #5a616a;
+  border-left-color: #5a616a;
+  border-radius: $border-radius;
+  padding: 0.45rem 0.6rem;
+}
+
+.stack-buttons {
+  display: flex;
+  gap: 0.35rem;
+  margin-top: 0.35rem;
+}
+
+// Engraved panel lettering, which really is capitals on an aircraft.
+.placard {
+  color: rgba($marking, 0.72);
+  font-size: 0.68rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.readout {
+  font-family: $font-readout;
+  font-variant-numeric: tabular-nums;
+  color: $readout;
+  font-size: 1rem;
+  line-height: 1.25;
+
+  small {
+    font-size: 0.6em;
+    margin: 0 0.4em 0 0.15em;
+    opacity: 0.8;
+  }
+}
+
+.readout-lg {
+  font-size: 1.45rem;
+}
+
+.readout-dim {
+  opacity: 0.75;
+}
+
+.readout-live {
+  color: #ffd08a;
+}
+
+.panel-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1rem;
+  align-items: flex-end;
+  margin-top: 1rem;
+  padding-top: 0.9rem;
+  border-top: 1px solid $panel-edge;
+}
+
+.knob {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.knob-label {
+  @extend .placard;
+}
+
+.knob-row {
+  display: flex;
+  align-items: stretch;
+  gap: 0.2rem;
+}
+
+.knob-value {
+  min-width: 4.6rem;
+  text-align: center;
+  background: $face;
+  border: 1px solid #000;
+  border-radius: $border-radius-sm;
+  padding: 0.15rem 0.4rem;
+  font-size: 1.1rem;
+}
+
+.knob-btn {
+  min-width: 2rem;
+  min-height: 2rem;
+  background: $panel-deep;
+  color: $marking;
+  border: 1px solid #5b626b;
+  border-radius: $border-radius-sm;
+  font-family: $font-ui;
+  line-height: 1;
+
+  &:hover {
+    background: #474d55;
+  }
+
+  &:active {
+    background: $marking;
+    color: $face;
+  }
+}
+
+.knob-btn-wide {
+  flex: 1;
+  font-size: 0.8rem;
+  padding-inline: 0.4rem;
+}
+
+.throttle {
+  flex: 1 1 12rem;
+  min-width: 10rem;
+
+  .form-range {
+    --bs-secondary-bg: #{$face};
+
+    &::-webkit-slider-thumb {
+      background: $marking;
+    }
+
+    &::-moz-range-thumb {
+      background: $marking;
+    }
+  }
+}
+
+.annunciator {
+  min-width: 3.4rem;
+  min-height: 2rem;
+  background: $face;
+  color: rgba($marking, 0.45);
+  border: 1px solid #5b626b;
+  border-radius: $border-radius-sm;
+  font-family: $font-readout;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+
+  &.on {
+    color: $lit;
+    border-color: $lit;
+  }
+}
+
+.panel-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 0.9rem;
+  margin-top: 0.9rem;
+}
+
+.panel-hint {
+  color: rgba($marking, 0.75);
+  font-size: 0.9rem;
+}
+
+.keys {
+  margin-left: auto;
+  font-size: 0.85rem;
+  color: rgba($marking, 0.85);
+
+  summary {
+    cursor: pointer;
+    text-align: right;
+  }
+
+  dl {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 0.15rem 0.75rem;
+    margin: 0.5rem 0 0;
+  }
+
+  dt {
+    font-family: $font-readout;
+    font-weight: 400;
+    color: $amber;
+  }
+
+  dd {
+    margin: 0;
+  }
+}
+
+// ---- Kneeboard ---------------------------------------------------------------
+.kneeboard {
+  --bs-body-color: #{$ink};
+  --bs-secondary-color: #{$pencil};
+  --bs-secondary-rgb: 85, 96, 107;
+  --bs-link-color-rgb: 22, 50, 79;
+  --bs-link-hover-color-rgb: 179, 18, 110;
+  --bs-border-color: #{rgba($ink, 0.25)};
+  background: $paper;
+  color: $ink;
+  border-radius: 0.3rem;
+  padding: 1rem 1.1rem;
+  display: grid;
+  gap: 0.9rem;
+
+  :focus-visible {
+    outline-color: $magenta;
+  }
+
+  .table {
+    --bs-table-bg: transparent;
+    --bs-table-color: #{$ink};
+    --bs-table-border-color: #{rgba($ink, 0.2)};
+    --bs-table-hover-bg: #{rgba($ink, 0.06)};
+    --bs-table-hover-color: #{$ink};
+    --bs-table-active-bg: #{rgba($ink, 0.12)};
+    --bs-table-active-color: #{$ink};
+    margin-bottom: 0;
+  }
+}
+
+.kneeboard-heading {
+  font-size: 1rem;
+  margin: 0 0 0.35rem;
+}
+
+.clearance-text {
+  font-size: 1.12rem;
+  line-height: 1.45;
+  max-width: 62ch;
+  margin-bottom: 0.5rem;
+}
+
+.weather-report {
+  font-family: $font-readout;
+  font-size: 0.95rem;
+}
+
+.entry-choice {
+  legend {
+    float: none;
+    width: auto;
+  }
+}
+
+.coach {
+  border-left: 3px solid $magenta;
+  padding-left: 0.75rem;
+  max-width: 62ch;
+}
+
+.coach-phase {
+  font-weight: 700;
+}
+
+.coach-timer,
+.coach-laps {
+  font-family: $font-readout;
+  font-weight: 400;
+  margin-left: 0.75rem;
+}
+
+.coach-laps {
+  color: $pencil;
+}
+
+// Chart
+.hold-map {
+  position: relative;
+  border: 1px solid rgba($ink, 0.35);
+  background: #f8faf7;
+
+  svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    font-family: $font-ui;
+  }
+}
+
+.hold-map-tools {
+  position: absolute;
+  left: 0.5rem;
+  bottom: 0.5rem;
+
+  .btn {
+    background-color: #f8faf7;
+
+    &.active {
+      background-color: $ink;
+    }
+  }
+}
+
+.map-paper {
+  fill: #f8faf7;
+}
+
+.map-ring {
+  fill: none;
+  stroke: rgba($ink, 0.18);
+  stroke-dasharray: 2 5;
+}
+
+.map-ring-label {
+  fill: rgba($ink, 0.5);
+  font-size: 12px;
+}
+
+.map-label {
+  font-size: 15px;
+  fill: $pencil;
+  paint-order: stroke;
+  stroke: #f8faf7;
+  stroke-width: 3.5px;
+  stroke-linejoin: round;
+  dominant-baseline: central;
+}
+
+.map-label-ink {
+  fill: $ink;
+}
+
+.map-label-strong {
+  font-weight: 700;
+  font-size: 17px;
+}
+
+.map-label-centre,
+.map-label-sector {
+  text-anchor: middle;
+}
+
+.map-label-sector {
+  fill: rgba($ink, 0.6);
+  font-style: italic;
+}
+
+.map-course {
+  stroke: rgba($ink, 0.55);
+  stroke-width: 1;
+}
+
+.map-sector {
+  stroke: rgba($ink, 0.4);
+  stroke-width: 1;
+  stroke-dasharray: 7 5;
+}
+
+.map-racetrack {
+  fill: none;
+  stroke: $ink;
+  stroke-width: 2.2;
+  stroke-linejoin: round;
+}
+
+.map-arrow,
+.map-navaid-dot,
+.map-fix {
+  fill: $ink;
+}
+
+.map-vor,
+.map-ndb {
+  fill: #f8faf7;
+  stroke: $ink;
+  stroke-width: 1.8;
+}
+
+.map-ndb {
+  fill: none;
+  stroke-dasharray: 1.5 3;
+  stroke-linecap: round;
+}
+
+.map-track {
+  fill: none;
+  stroke-width: 2.6;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.map-track-approach {
+  stroke: #8a929b;
+}
+
+.map-track-entry {
+  stroke: $entry;
+}
+
+.map-track-hold {
+  stroke: $magenta;
+}
+
+.map-aircraft {
+  fill: #101214;
+  stroke: #f8faf7;
+  stroke-width: 1;
+}
+
+.map-wind-dial {
+  fill: none;
+  stroke: rgba($ink, 0.35);
+}
+
+.map-wind-arrow,
+.map-north,
+.map-scale {
+  fill: $ink;
+  stroke: $ink;
+  stroke-width: 2;
+}
+
+.map-scale {
+  fill: none;
+  stroke-width: 1.5;
+}
+
+// Debrief and history
+.debrief {
+  display: block;
+}
+
+.debrief dl {
+  padding-inline: 0.25rem;
+}
+
+.debrief-score {
+  font-size: 1.1rem;
+}
+
+.debrief-score-value {
+  font-family: $font-readout;
+  font-size: 3rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.debrief-full {
+  color: #1f6f3d;
+  font-weight: 700;
+}
+
+.debrief-none {
+  color: $magenta;
+  font-weight: 700;
+}
+
+.history-clearance {
+  min-width: 22rem;
+  max-width: 60ch;
+}
+
+.home {
+  max-width: 50rem;
+}
+
+.home-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+
+  li {
+    display: grid;
+    gap: 0.2rem;
+    max-width: 62ch;
+  }
+
+  a {
+    font-size: 1.2rem;
+    font-weight: 700;
+  }
+}
+
+// ---- Smaller screens ---------------------------------------------------------
+@include media-breakpoint-down(md) {
+  .panel-main {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .stack {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .keys {
+    margin-left: 0;
+  }
+}
+
+@include media-breakpoint-down(sm) {
+  .six-pack {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

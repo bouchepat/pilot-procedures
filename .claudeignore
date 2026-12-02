@@ -1,0 +1,11 @@
+.env
+.docker.env
+.env.*
+/run/secrets/*
+.volumes/secrets/*
+id_ed25519*
+*.pem
+*.key
+*.crt
+node_modules/
+dist/
